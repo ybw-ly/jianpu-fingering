@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>简谱指法速查</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #fff; --line: #dde1e6; --ink: #1c2430; --mute: #7a8494;
+    --r: #2563eb; --r-soft: #dbe8ff; --l: #ea580c; --l-soft: #ffe7d6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.5;
+  }
+  header { padding: 20px 24px 8px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .5px; }
+  header p { margin: 0; color: var(--mute); }
+  main { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; padding: 12px 24px 32px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  label { font-weight: 600; }
+  select, textarea, button, input[type=range] { font: inherit; }
+  select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; margin-bottom: 4px; }
+  .field label .tag { display: inline-block; padding: 0 6px; border-radius: 6px; font-size: 12px; margin-right: 6px; color: #fff; }
+  .field label .tag.R { background: var(--r); } .field label .tag.L { background: var(--l); }
+  textarea {
+    width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 8px; font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 15px; line-height: 1.7;
+  }
+  textarea:focus { outline: 2px solid #b6cdfa; border-color: var(--r); }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .presets button, .toolbar button {
+    border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 10px; cursor: pointer;
+  }
+  .presets button:hover, .toolbar button:hover { background: #f0f3f8; }
+  .toolbar button { min-width: 64px; font-weight: 600; }
+  .toolbar button.play { background: var(--r); border-color: var(--r); color: #fff; }
+  .help { font-size: 12px; color: var(--mute); margin-top: 10px; line-height: 1.7; }
+  .help code { background: #eef1f5; border-radius: 4px; padding: 0 4px; color: #34405a; font-family: Consolas, monospace; }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .toolbar .spacer { flex: 1; }
+  .toolbar .tempo { display: flex; align-items: center; gap: 6px; color: var(--mute); font-size: 13px; }
+  #nowPlaying { margin: 8px 0 0; min-height: 24px; font-weight: 600; }
+  #nowPlaying .hint { color: var(--mute); font-weight: 400; }
+  svg#keyboard { display: block; width: 100%; height: auto; max-height: 270px; margin-top: 6px; user-select: none; }
+  .wkey { fill: #fff; stroke: #b9c0ca; stroke-width: 2; }
+  .wkey.on.R { fill: var(--r-soft); }
+  .wkey.on.L { fill: var(--l-soft); }
+  .bkey { fill: #1b2028; }
+  .bkey.on.R { fill: #3b82f6; }
+  .bkey.on.L { fill: #f97316; }
+  .ckey { font-size: 22px; fill: #9aa3b2; font-family: Consolas, monospace; pointer-events: none; }
+  .flabel { font-size: 40px; font-weight: 700; fill: #fff; pointer-events: none; }
+  .ribbon-panel { margin-top: 16px; }
+  .ribbon-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .ribbon-head h2 { margin: 0; font-size: 15px; }
+  .ribbon-head h2 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .ribbon-head h2.R .dot { background: var(--r); } .ribbon-head h2.L .dot { background: var(--l); }
+  .ribbon-head .seq { font-family: Consolas, monospace; color: var(--mute); font-size: 13px; word-break: break-all; }
+  .ribbon { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 10px; }
+  .card {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    min-width: 46px; padding: 4px 6px 4px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfd;
+    cursor: pointer; transition: background .12s, border-color .12s;
+  }
+  .card:hover { border-color: #b6cdfa; }
+  .card.active { background: #fff8dc; border-color: #e8b931; box-shadow: 0 0 0 1px #e8b931 inset; }
+  .card.rest { color: var(--mute); font-size: 12px; justify-content: center; min-height: 68px; }
+  .card .nt { font-size: 20px; line-height: 1; white-space: nowrap; }
+  .card .fg { display: flex; gap: 3px; margin-top: 5px; }
+  .card .nm { font-size: 11px; color: var(--mute); margin-top: 3px; white-space: nowrap; }
+  .fb { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 700; }
+  .fb.R { background: var(--r); } .fb.L { background: var(--l); }
+  .jp { position: relative; display: inline-block; padding: 8px 1px; }
+  .jp .acc { font-size: .62em; margin-right: -1px; vertical-align: 4px; }
+  .jp .dots { position: absolute; left: 50%; transform: translateX(-50%); font-size: 13px; line-height: 9px; letter-spacing: 1px; }
+  .jp .dots.up { top: -5px; } .jp .dots.dn { bottom: 4px; }
+  .plus { color: var(--mute); margin: 0 2px; font-size: 14px; }
+  .empty { color: var(--mute); font-size: 13px; }
+  .warn { color: #b45309; font-size: 12px; margin-top: 6px; }
+  footer { padding: 0 24px 24px; color: var(--mute); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>简谱指法速查</h1>
+  <p>输入简谱 → 自动生成钢琴指法 → 键盘高亮 + 逐步/播放查看；每一次翻拍实时推流到 <code>/display</code>（第二屏、OBS 浏览器源、手机）</p>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="row">
+      <label for="key">调号</label>
+      <select id="key"></select>
+      <label for="oct">1 的八度</label>
+      <select id="oct">
+        <option value="3">3（低）</option>
+        <option value="4" selected>4（中）</option>
+        <option value="5">5（高）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="right"><span class="tag R">右手</span>简谱</label>
+      <textarea id="right" spellcheck="false" placeholder="例如：1 2 3 4 5 6 7 1'"></textarea>
+    </div>
+    <div class="field">
+      <label for="left"><span class="tag L">左手</span>简谱（可留空）</label>
+      <textarea id="left" spellcheck="false" placeholder="例如：1, 2, 3, 4, 5, 6, 7, 1"></textarea>
+    </div>
+
+    <div class="presets">
+      <button data-preset="scale">C 大调音阶（双手）</button>
+      <button data-preset="tigers">两只老虎</button>
+      <button data-preset="twinkle">小星星</button>
+      <button data-preset="ode">欢乐颂</button>
+      <button data-preset="clear">清空</button>
+    </div>
+
+    <div class="help">
+      <code>1</code>–<code>7</code> 唱名，<code>0</code> 休止；<code>'</code> 升八度（可叠写），<code>,</code> 降八度；
+      <code>#</code> / <code>b</code> 在数字前表示升/降（如 <code>#4</code>、<code>b7</code>）；
+      <code>-</code> 延长一拍（可叠写）；<code>(1 3 5)</code> 和弦；<code>|</code> 小节线（忽略）；
+      <code>R</code>/<code>L</code> 以外的字母会跳过。
+    </div>
+    <div id="warn" class="warn"></div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <button id="prev" title="上一步（←）">◀ 上一步</button>
+      <button id="play" class="play" title="播放 / 停止（空格）">▶ 播放</button>
+      <button id="next" title="下一步（→）">下一步 ▶</button>
+      <span class="tempo">速度 <input id="tempo" type="range" min="40" max="160" step="2" value="80"><span id="tempoVal">80</span></span>
+      <span class="spacer"></span>
+      <span id="counter" class="seq"></span>
+      <button id="midiBtn" title="接 MIDI 键盘：弹到哪个音就跳到对应拍">MIDI 跟随：关</button>
+      <button id="copy">复制指法</button>
+      <span id="streamInfo" class="seq"></span>
+    </div>
+    <svg id="keyboard" viewBox="0 0 1000 240" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="nowPlaying"></div>
+  </section>
+</main>
+
+<section class="panel ribbon-panel" style="margin: 0 24px 0;">
+  <div class="ribbon-head"><h2 class="R"><span class="dot"></span>右手</h2><span class="seq" id="rSeq"></span></div>
+  <div class="ribbon" id="ribbonR"></div>
+  <div class="ribbon-head"><h2 class="L"><span class="dot"></span>左手</h2><span class="seq" id="lSeq"></span></div>
+  <div class="ribbon" id="ribbonL"></div>
+</section>
+
+<footer>
+  指法由动态规划生成：手位（按调内音级数计）平移、穿指/跨指、跨把、同指代价求和最小。大调音阶一个八度内输出教科书指法。
+</footer>
+
+<script src="./fingering.js"></script>
+<script>
+(function () {
+  'use strict';
+  var JF = window.JianpuFingering;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var KEY_OPTIONS = [
+    ['1 = C', 0], ['1 = C# / Db', 1], ['1 = D', 2], ['1 = D# / Eb', 3], ['1 = E', 4], ['1 = F', 5],
+    ['1 = F# / Gb', 6], ['1 = G', 7], ['1 = G# / Ab', 8], ['1 = A', 9], ['1 = A# / Bb', 10], ['1 = B', 11]
+  ];
+  var PRESETS = {
+    scale: { right: "1 2 3 4 5 6 7 1'", left: '1, 2, 3, 4, 5, 6, 7, 1', key: 0 },
+    tigers: { right: '1 2 3 1 1 2 3 1 3 4 5 - 3 4 5 - 5 6 5 4 3 1 5 6 5 4 3 1 2 5, 1 - 2 5, 1 -', left: '', key: 0 },
+    twinkle: { right: '1 1 5 5 6 6 5 - 4 4 3 3 2 2 1 - 5 5 4 4 3 3 2 - 5 5 4 4 3 3 2 - 1 1 5 5 6 6 5 - 4 4 3 3 2 2 1 -', left: '', key: 0 },
+    ode: { right: '3 3 4 5 5 4 3 2 1 1 2 3 3 2 2 - 3 3 4 5 5 4 3 2 1 1 2 3 2 - 1 1 -', left: '', key: 0 }
+  };
+
+  var state = {
+    analysis: null, step: 0, playing: false, timeouts: [], audio: null, raf: 0,
+    playEndAt: 0, playStartAt: 0, playStepIdx: 0
+  };
+
+  // ---- 初始化控件 ----
+  KEY_OPTIONS.forEach(function (kv) {
+    var o = document.createElement('option');
+    o.value = kv[1]; o.textContent = kv[0];
+    $('key').appendChild(o);
+  });
+
+  // ---- 本地存储 ----
+  function save() {
+    try {
+      localStorage.setItem('jianpu-fingering/v1', JSON.stringify({
+        right: $('right').value, left: $('left').value,
+        key: $('key').value, oct: $('oct').value, tempo: $('tempo').value
+      }));
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem('jianpu-fingering/v1') || 'null');
+      if (!d) return false;
+      $('right').value = d.right || ''; $('left').value = d.left || '';
+      $('key').value = String(d.key != null ? d.key : 0); $('oct').value = String(d.oct || 4);
+      $('tempo').value = d.tempo || 80;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ---- 简谱渲染 ----
+  function jpHTML(n) {
+    var acc = n.accText ? '<span class="acc">' + n.accText + '</span>' : '';
+    var up = n.oct > 0 ? '<span class="dots up">' + Array(n.oct + 1).join('·') + '</span>' : '';
+    var dn = n.oct < 0 ? '<span class="dots dn">' + Array(-n.oct + 1).join('·') + '</span>' : '';
+    return '<span class="jp">' + up + acc + n.degree + dn + '</span>';
+  }
+
+  // ---- 分析 + 全量渲染 ----
+  function rebuild(resetStep) {
+    var keyPc = +$('key').value;
+    var keyOctave = +$('oct').value;
+    var res = JF.analyze({ right: $('right').value, left: $('left').value, keyPc: keyPc, keyOctave: keyOctave });
+    state.analysis = res;
+    if (resetStep) state.step = 0;
+    state.step = Math.max(0, Math.min(state.step, res.steps.length - 1));
+
+    var errs = [];
+    res.right.errors.forEach(function (e) { errs.push('右手：' + e); });
+    res.left.errors.forEach(function (e) { errs.push('左手：' + e); });
+    $('warn').textContent = errs.join('；');
+
+    renderRibbons();
+    setStep(state.step, true);
+    save();
+  }
+
+  function allNotes(res) {
+    var out = [];
+    ['right', 'left'].forEach(function (h) { res[h].events.forEach(function (e) { e.notes.forEach(function (n) { out.push(n); }); }); });
+    return out;
+  }
+
+  function renderRibbons() {
+    ['R', 'L'].forEach(function (hand) {
+      var host = $(hand === 'R' ? 'ribbonR' : 'ribbonL');
+      var seqEl = $(hand === 'R' ? 'rSeq' : 'lSeq');
+      var P = hand === 'R' ? state.analysis.right : state.analysis.left;
+      host.innerHTML = '';
+      if (!P.events.length) { host.innerHTML = '<span class="empty">（空）</span>'; seqEl.textContent = ''; return; }
+      var seq = [];
+      P.events.forEach(function (ev) {
+        var card = document.createElement('div');
+        card.className = 'card' + (ev.kind === 'rest' ? ' rest' : '');
+        card.dataset.beat = ev.beat;
+        if (ev.kind === 'rest') {
+          card.innerHTML = '休止' + (ev.dur > 1 ? '×' + ev.dur : '');
+        } else {
+          card.innerHTML =
+            '<div class="nt">' + ev.notes.map(jpHTML).join('<span class="plus">+</span>') + '</div>' +
+            '<div class="fg">' + ev.notes.map(function (n) { return '<span class="fb ' + hand + '">' + n.finger + '</span>'; }).join('') + '</div>' +
+            '<div class="nm">' + ev.notes.map(function (n) { return n.name; }).join('+') + '</div>';
+          seq.push(ev.notes.map(function (n) { return n.finger; }).join('·'));
+        }
+        host.appendChild(card);
+      });
+      seqEl.textContent = seq.join(' ');
+    });
+  }
+
+  // 键盘显示范围（白键序号 lo..hi），控制端与显示端共用同一套算法
+  function rangeOf(notes) {
+    var lo, hi;
+    if (notes.length) {
+      lo = Infinity; hi = -Infinity;
+      notes.forEach(function (n) {
+        var wi = JF.whiteIndexOf(n.midi);
+        var top = JF.isWhite(n.midi) ? wi : wi + 1;
+        if (wi < lo) lo = wi;
+        if (top > hi) hi = top;
+      });
+      lo -= 2; hi += 2;
+    } else { lo = 22; hi = 36; }
+    lo = Math.max(0, lo); hi = Math.min(JF.WHITE_MIDIS.length - 1, hi);
+    while (hi - lo < 14) { if (lo > 0) lo--; if (hi < JF.WHITE_MIDIS.length - 1 && hi - lo < 14) hi++; }
+    return { lo: lo, hi: hi };
+  }
+
+  // ---- 键盘渲染 ----
+  function renderKeyboard() {
+    var svg = $('keyboard');
+    var res = state.analysis;
+    var step = res && res.steps[state.step];
+
+    // 当前步活动音
+    var active = {};
+    if (step) {
+      step.items.forEach(function (it) {
+        it.event.notes.forEach(function (n) { active[n.midi] = { finger: n.finger, hand: it.hand, name: n.name }; });
+      });
+    }
+
+    var notes = res ? allNotes(res) : [];
+    var rg = rangeOf(notes);
+    var lo = rg.lo, hi = rg.hi;
+    var num = hi - lo + 1;
+    var U = 100, WH = 240, BH = 150, BW = 62;
+    var p = [];
+    p.push('<rect x="0" y="0" width="' + (num * U) + '" height="' + WH + '" fill="none"/>');
+
+    for (var k = 0; k < num; k++) {
+      var wi = lo + k, midi = JF.WHITE_MIDIS[wi];
+      var nm = JF.midiToName(midi);
+      var on = active[midi];
+      p.push('<rect class="wkey' + (on ? ' on ' + on.hand : '') + '" x="' + (k * U) + '" y="0" width="' + U + '" height="' + WH + '" rx="5"/>');
+      if (nm.charAt(0) === 'C' && nm.length <= 2) {
+        p.push('<text class="ckey" x="' + (k * U + U / 2) + '" y="' + (WH - 10) + '" text-anchor="middle">' + nm + '</text>');
+      }
+    }
+    for (var m = JF.WHITE_MIDIS[lo]; m <= JF.WHITE_MIDIS[hi]; m++) {
+      if (JF.isWhite(m)) continue;
+      var lower = JF.whiteIndexOf(m);
+      if (lower < lo || lower >= hi) continue;
+      var onb = active[m];
+      p.push('<rect class="bkey' + (onb ? ' on ' + onb.hand : '') + '" x="' + ((lower - lo + 1) * U - BW / 2) + '" y="0" width="' + BW + '" height="' + BH + '" rx="4" data-midi="' + m + '"/>');
+    }
+    // 指法徽章
+    Object.keys(active).forEach(function (key) {
+      var m = +key, a = active[key];
+      var cx, cy;
+      if (JF.isWhite(m)) { cx = (JF.whiteIndexOf(m) - lo) * U + U / 2; cy = 192; }
+      else { cx = (JF.whiteIndexOf(m) - lo + 1) * U; cy = 112; }
+      p.push('<circle cx="' + cx + '" cy="' + cy + '" r="27" fill="' + (a.hand === 'R' ? '#2563eb' : '#ea580c') + '" stroke="#fff" stroke-width="3"/>');
+      p.push('<text class="flabel" x="' + cx + '" y="' + (cy + 1) + '" text-anchor="middle" dominant-baseline="central">' + a.finger + '</text>');
+    });
+
+    svg.setAttribute('viewBox', '0 0 ' + (num * U) + ' ' + WH);
+    svg.innerHTML = p.join('');
+  }
+
+  // ---- 推流到显示端（POST /api/state，由 server.js 广播给 /display）----
+  var STREAMING = location.protocol === 'http:' || location.protocol === 'https:';
+
+  function stepSummary(i) {
+    var res = state.analysis;
+    if (!res || i < 0 || i >= res.steps.length) return null;
+    var st = res.steps[i];
+    return {
+      beat: st.beat, dur: st.dur,
+      items: st.items.map(function (it) {
+        return {
+          hand: it.hand, kind: it.event.kind,
+          notes: it.event.notes.map(function (n) {
+            return { degree: n.degree, accText: n.accText, oct: n.oct, midi: n.midi, finger: n.finger, name: n.name };
+          })
+        };
+      })
+    };
+  }
+
+  function buildPayload() {
+    var res = state.analysis;
+    if (!res) return null;
+    var notes = allNotes(res);
+    var rg = rangeOf(notes);
+    var sel = $('key');
+    function seqOf(hand) {
+      return (hand === 'R' ? res.right : res.left).events.filter(function (e) { return e.kind !== 'rest'; })
+        .map(function (e) { return e.notes.map(function (n) { return n.finger; }).join('·'); }).join(' ');
+    }
+    return {
+      t: Date.now(), playing: !!state.playing,
+      step: state.step, total: res.steps.length,
+      cur: stepSummary(state.step), prev: stepSummary(state.step - 1), next: stepSummary(state.step + 1),
+      keyLabel: sel.options[sel.selectedIndex].textContent,
+      lo: rg.lo, hi: rg.hi,
+      seqR: seqOf('R'), seqL: seqOf('L'),
+      hasR: res.right.events.length > 0, hasL: res.left.events.length > 0
+    };
+  }
+
+  function pushState() {
+    if (!STREAMING) return;
+    var payload = buildPayload();
+    if (!payload) return;
+    fetch('/api/state', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      $('streamInfo').textContent = '推流中 · 显示端 ' + location.origin + '/display';
+    }).catch(function () {
+      $('streamInfo').textContent = '推流失败（server.js 未运行？）';
+    });
+  }
+
+  // ---- 步骤切换 ----
+  function setStep(i, fromRebuild) {
+    var res = state.analysis;
+    var n = res ? res.steps.length : 0;
+    if (n === 0) {
+      state.step = 0;
+      renderKeyboard();
+      $('nowPlaying').innerHTML = '<span class="hint">在左边输入简谱即可看到指法。</span>';
+      $('counter').textContent = '';
+      document.querySelectorAll('.card.active').forEach(function (c) { c.classList.remove('active'); });
+      pushState();
+      return;
+    }
+    i = Math.max(0, Math.min(n - 1, i));
+    state.step = i;
+    var step = res.steps[i];
+    document.querySelectorAll('.card.active').forEach(function (c) { c.classList.remove('active'); });
+    document.querySelectorAll('.card').forEach(function (c) { if (+c.dataset.beat === step.beat) c.classList.add('active'); });
+    renderKeyboard();
+    $('counter').textContent = (i + 1) + ' / ' + n;
+
+    var parts = [];
+    step.items.forEach(function (it) {
+      var handName = it.hand === 'R' ? '右手' : '左手';
+      if (it.event.kind === 'rest') { parts.push(handName + ' 休止'); return; }
+      parts.push(handName + ' ' + it.event.notes.map(function (n) { return n.name + '（指法 ' + n.finger + '）'; }).join(' + '));
+    });
+    var durText = step.dur === 1 ? '1 拍' : step.dur + ' 拍';
+    $('nowPlaying').innerHTML = '<span style="color:var(--mute);font-weight:400">第 ' + (i + 1) + ' 步 · ' + durText + '</span> · ' + parts.join('　');
+    pushState();
+  }
+
+  // ---- 播放 ----
+  function stopPlayback() {
+    var wasPlaying = state.playing;
+    state.playing = false;
+    state.timeouts.forEach(function (t) { clearTimeout(t); });
+    state.timeouts = [];
+    if (state.raf) { cancelAnimationFrame(state.raf); state.raf = 0; }
+    if (state.audio) { try { state.audio.close(); } catch (e) {} state.audio = null; }
+    $('play').textContent = '▶ 播放';
+    if (wasPlaying) pushState();
+  }
+
+  function playFrom(startIdx) {
+    stopPlayback();
+    var res = state.analysis;
+    var steps = res.steps;
+    if (!steps.length) return;
+    var AudioCtor = window.AudioContext || window.webkitAudioContext;
+    var ac = AudioCtor ? new AudioCtor() : null;
+    state.audio = ac;
+    var bpm = +$('tempo').value;
+    var beatMs = 60000 / bpm;
+    var t0 = performance.now();
+    var offsetMs = 0;
+    state.playing = true;
+    $('play').textContent = '■ 停止';
+    state.playStartAt = t0;
+    pushState();
+
+    for (var i = startIdx; i < steps.length; i++) {
+      var st = steps[i];
+      var durMs = st.dur * beatMs;
+      (function (idx, startOffset, ms) {
+        state.timeouts.push(setTimeout(function () { setStep(idx); }, startOffset));
+        if (ac) {
+          var at = ac.currentTime + (startOffset + 30) / 1000;
+          var sd = Math.max(0.08, ms / 1000 * 0.94);
+          st.items.forEach(function (it) {
+            it.event.notes.forEach(function (n) { scheduleNote(ac, n.freq, at, sd); });
+          });
+        }
+      })(i, offsetMs, durMs);
+      offsetMs += durMs;
+    }
+    state.timeouts.push(setTimeout(function () { stopPlayback(); }, offsetMs + 60));
+  }
+
+  function scheduleNote(ac, freq, at, dur) {
+    var osc = ac.createOscillator();
+    var g = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, at);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(0.16, at + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(at); osc.stop(at + dur + 0.02);
+  }
+
+  function togglePlay() {
+    if (state.playing) { stopPlayback(); return; }
+    var res = state.analysis;
+    if (!res || !res.steps.length) return;
+    var start = state.step >= res.steps.length - 1 ? 0 : state.step;
+    playFrom(start);
+  }
+
+  // ---- MIDI 跟随（Web MIDI）：弹到哪个音就跳到对应拍 ----
+  var midiState = { access: null, on: false };
+
+  function setupMidi() {
+    if (!navigator.requestMIDIAccess) { $('midiBtn').textContent = 'MIDI 不可用'; return; }
+    navigator.requestMIDIAccess().then(function (access) {
+      midiState.access = access;
+      var inputs = [];
+      access.inputs.forEach(function (inp) { inputs.push(inp); inp.onmidimessage = onMidiMessage; });
+      access.onstatechange = function () {
+        access.inputs.forEach(function (inp) { inp.onmidimessage = onMidiMessage; });
+      };
+      midiState.on = true;
+      $('midiBtn').textContent = 'MIDI 跟随：开（' + inputs.length + ' 个设备）';
+    }, function () { $('midiBtn').textContent = 'MIDI 不可用'; });
+  }
+
+  function stopMidi() {
+    if (midiState.access) {
+      midiState.access.inputs.forEach(function (inp) { inp.onmidimessage = null; });
+      midiState.access.onstatechange = null;
+    }
+    midiState.on = false;
+    $('midiBtn').textContent = 'MIDI 跟随：关';
+  }
+
+  function onMidiMessage(e) {
+    if (!midiState.on) return;
+    var d = e.data; if (!d || d.length < 3) return;
+    var cmd = d[0] & 0xf0;
+    if (cmd !== 0x90 || d[2] === 0) return; // 只认 note-on
+    var midi = d[1];
+    var res = state.analysis; if (!res || !res.steps.length) return;
+    var n = res.steps.length;
+    for (var k = 0; k < n; k++) {
+      var idx = (state.step + k) % n;
+      var st = res.steps[idx];
+      var hit = st.items.some(function (it) {
+        return it.event.notes.some(function (nt) { return nt.midi === midi; });
+      });
+      if (hit) { if (idx !== state.step) { stopPlayback(); setStep(idx); } return; }
+    }
+  }
+
+  // ---- 指法串 ----
+  function fingeringText() {
+    var res = state.analysis;
+    function one(p, hand) {
+      var seq = [];
+      p.events.forEach(function (ev) {
+        if (ev.kind === 'rest') { seq.push('0'); return; }
+        seq.push(ev.notes.map(function (n) { return n.finger; }).join('·'));
+      });
+      return seq.join(' ');
+    }
+    var lines = [];
+    if (res.right.events.length) lines.push('右手：' + one(res.right, 'R'));
+    if (res.left.events.length) lines.push('左手：' + one(res.left, 'L'));
+    return lines.join('\n');
+  }
+
+  // ---- 事件绑定 ----
+  var debounceTimer = 0;
+  function onInput() { clearTimeout(debounceTimer); debounceTimer = setTimeout(function () { stopPlayback(); rebuild(false); }, 120); }
+  $('right').addEventListener('input', onInput);
+  $('left').addEventListener('input', onInput);
+  $('key').addEventListener('change', function () { stopPlayback(); rebuild(false); });
+  $('oct').addEventListener('change', function () { stopPlayback(); rebuild(false); });
+  $('tempo').addEventListener('input', function () { $('tempoVal').textContent = $('tempo').value; save(); });
+  $('prev').addEventListener('click', function () { stopPlayback(); setStep(state.step - 1); });
+  $('next').addEventListener('click', function () { stopPlayback(); setStep(state.step + 1); });
+  $('play').addEventListener('click', togglePlay);
+  $('midiBtn').addEventListener('click', function () { if (midiState.on) stopMidi(); else setupMidi(); });
+  $('copy').addEventListener('click', function () {
+    var text = fingeringText();
+    var btn = $('copy');
+    function done(ok) { btn.textContent = ok ? '已复制' : '复制失败'; setTimeout(function () { btn.textContent = '复制指法'; }, 1200); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallbackCopy(text, done); });
+    } else fallbackCopy(text, done);
+  });
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); done(ok);
+  }
+  document.querySelectorAll('.presets button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      stopPlayback();
+      var name = b.dataset.preset;
+      if (name === 'clear') { $('right').value = ''; $('left').value = ''; rebuild(true); return; }
+      var P = PRESETS[name];
+      $('right').value = P.right; $('left').value = P.left; $('key').value = String(P.key);
+      rebuild(true);
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+    if (e.key === 'ArrowLeft') { stopPlayback(); setStep(state.step - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { stopPlayback(); setStep(state.step + 1); e.preventDefault(); }
+    else if (e.key === ' ') { togglePlay(); e.preventDefault(); }
+  });
+  window.addEventListener('beforeunload', stopPlayback);
+
+  // ---- 启动 ----
+  var loaded = load();
+  $('tempoVal').textContent = $('tempo').value;
+  if (!loaded) {
+    var P = PRESETS.scale;
+    $('right').value = P.right; $('left').value = P.left; $('key').value = '0';
+  }
+  if (!STREAMING) $('streamInfo').textContent = '本地模式（经 server.js 打开控制台即可推流）';
+  rebuild(true);
+})();
+</script>
+</body>
+</html>

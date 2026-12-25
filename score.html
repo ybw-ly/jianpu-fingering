@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1219">
+<title>简谱读谱 · iPad</title>
+<style>
+  :root {
+    --fs: 34px; --r: #3b82f6; --l: #f97316;
+    --bg: #0d1219; --card: #161d29; --line: #263042; --ink: #eef2f8; --mute: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+  }
+  header {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 12px; border-bottom: 1px solid var(--line); background: #0f151e;
+  }
+  select {
+    background: #1b2432; color: var(--ink); border: 1px solid #33415a; border-radius: 10px;
+    padding: 8px 10px; font-size: 16px; max-width: 58vw; font-weight: 600;
+  }
+  .keyTag { font-family: Consolas, monospace; font-size: 15px; color: var(--mute); }
+  header .spacer { flex: 1 1 auto; }
+  header button {
+    background: #1b2432; color: var(--ink); border: 1px solid #33415a; border-radius: 10px;
+    padding: 8px 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  header button.on { background: #1d4ed8; border-color: #3b82f6; }
+  header button.hide { display: none; }
+
+  main { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px 18px; }
+  .score { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+  .card {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    background: var(--card); border: 2px solid var(--line); border-radius: 12px;
+    padding: .22em .3em .18em; min-width: 2.15em; font-size: var(--fs);
+    transition: border-color .12s, background .12s, transform .12s;
+  }
+  .card.cur {
+    border-color: #60a5fa; background: #1a2b47; transform: scale(1.12); z-index: 3;
+    box-shadow: 0 0 0 4px rgba(96, 165, 250, .25);
+  }
+  .card.barend { margin-right: .5em; }
+  .card .nt { font-size: 1em; line-height: 1; white-space: nowrap; }
+  .card .fg { display: flex; gap: .12em; margin-top: .12em; min-height: .62em; }
+  .card .nm { font-size: .27em; color: var(--mute); font-family: Consolas, monospace; margin-top: .08em; white-space: nowrap; }
+  .card.rest { color: var(--mute); }
+  .card.rest .fg { display: none; }
+  .fb {
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: .46em; width: 1.75em; height: 1.75em; border-radius: 50%;
+    background: var(--r); color: #fff; font-weight: 800;
+  }
+  .fb.L { background: var(--l); }
+  body.nofinger .card .fg { visibility: hidden; }
+  body.noname .card .nm { display: none; }
+
+  .jp { position: relative; display: inline-block; padding: .26em .04em; }
+  .jp .acc { font-size: .55em; margin-right: .02em; vertical-align: .5em; }
+  .jp .dots { position: absolute; left: 50%; transform: translateX(-50%); font-size: .30em; line-height: .2em; letter-spacing: .16em; }
+  .jp .dots.up { top: -.02em; }
+  .jp .dots.dn { bottom: .16em; }
+
+  #kbwrap { padding: 0 12px 6px; flex: 0 0 auto; }
+  #kbwrap.off { display: none; }
+  svg#keyboard { display: block; width: 100%; height: auto; max-height: 27vh; }
+  .wkey { fill: #f8fafc; stroke: #6b7789; stroke-width: 2; }
+  .wkey.on.R { fill: #93c5fd; } .wkey.on.L { fill: #fdba74; }
+  .bkey { fill: #11161e; stroke: #334155; stroke-width: 1; }
+  .bkey.on.R { fill: #3b82f6; } .bkey.on.L { fill: #f97316; }
+  .ckey { font-size: 22px; fill: #7b8798; font-family: Consolas, monospace; }
+  .flabel { font-size: 40px; font-weight: 800; fill: #fff; }
+
+  footer {
+    display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); background: #0f151e;
+  }
+  footer button {
+    flex: 1 1 0; padding: 16px 8px; font-size: 21px; font-weight: 700; border-radius: 14px;
+    border: 1px solid #33415a; background: #1b2432; color: var(--ink); cursor: pointer;
+  }
+  footer button:active { background: #26344a; }
+  #pos { min-width: 96px; text-align: center; font-family: Consolas, monospace; font-size: 18px; color: var(--mute); }
+  .hint { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); color: var(--mute); font-size: 13px; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <select id="song"></select>
+  <span class="keyTag" id="keyTag"></span>
+  <span class="spacer"></span>
+  <button id="fingerBtn" class="on">指法</button>
+  <button id="nameBtn" class="on">音名</button>
+  <button id="kbBtn" class="on">键盘</button>
+  <button id="fontDown">A−</button>
+  <button id="fontUp">A+</button>
+  <button id="wakeBtn">常亮：关</button>
+  <button id="fsBtn" class="hide">全屏</button>
+</header>
+
+<main id="main">
+  <div class="score" id="score"></div>
+</main>
+
+<div id="kbwrap">
+  <svg id="keyboard" viewBox="0 0 1000 210" preserveAspectRatio="xMidYMid meet"></svg>
+</div>
+
+<footer>
+  <button id="prev">◀ 上一拍</button>
+  <div id="pos">— / —</div>
+  <button id="next">下一拍 ▶</button>
+</footer>
+
+<script src="./fingering.js"></script>
+<script src="./songs.js"></script>
+<script>
+(function () {
+  'use strict';
+  var JF = window.JianpuFingering;
+  var SONGS = window.SONGS || [];
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY_LABEL = ['1 = C', '1 = C# / Db', '1 = D', '1 = D# / Eb', '1 = E', '1 = F', '1 = F# / Gb', '1 = G', '1 = G# / Ab', '1 = A', '1 = A# / Bb', '1 = B'];
+
+  var state = { songIdx: 0, step: 0, res: null, wake: null, wakeWanted: false, fs: false };
+
+  // ---------- 曲目下拉 ----------
+  SONGS.forEach(function (s, i) {
+    var o = document.createElement('option');
+    o.value = i; o.textContent = s.title;
+    $('song').appendChild(o);
+  });
+  try {
+    var saved = JSON.parse(localStorage.getItem('jianpu-score/v1') || 'null');
+    if (saved) {
+      if (typeof saved.songIdx === 'number' && saved.songIdx < SONGS.length) state.songIdx = saved.songIdx;
+      if (typeof saved.fs === 'number') document.documentElement.style.setProperty('--fs', saved.fs + 'px');
+      if (saved.nofinger) { document.body.classList.add('nofinger'); $('fingerBtn').classList.remove('on'); }
+      if (saved.noname) { document.body.classList.add('noname'); $('nameBtn').classList.remove('on'); }
+      if (saved.nokb) { $('kbwrap').classList.add('off'); $('kbBtn').classList.remove('on'); }
+    }
+  } catch (e) {}
+
+  function save() {
+    try {
+      localStorage.setItem('jianpu-score/v1', JSON.stringify({
+        songIdx: state.songIdx,
+        fs: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 34,
+        nofinger: document.body.classList.contains('nofinger'),
+        noname: document.body.classList.contains('noname'),
+        nokb: $('kbwrap').classList.contains('off')
+      }));
+    } catch (e) {}
+  }
+
+  // ---------- 分析 ----------
+  function loadSong(idx) {
+    state.songIdx = idx;
+    var song = SONGS[idx];
+    state.res = JF.analyze({ right: song.jianpu, left: '', keyPc: song.keyPc, keyOctave: song.oct });
+    state.step = 0;
+    $('keyTag').textContent = KEY_LABEL[song.keyPc] + (song.oct !== 4 ? ' · 1 的八度 ' + song.oct : '');
+    renderScore();
+    setStep(0, true);
+    save();
+  }
+
+  function jpHTML(n) {
+    var acc = n.accText ? '<span class="acc">' + n.accText + '</span>' : '';
+    var up = n.oct > 0 ? '<span class="dots up">' + Array(n.oct + 1).join('·') + '</span>' : '';
+    var dn = n.oct < 0 ? '<span class="dots dn">' + Array(-n.oct + 1).join('·') + '</span>' : '';
+    return '<span class="jp">' + up + acc + n.degree + dn + '</span>';
+  }
+
+  function renderScore() {
+    var host = $('score');
+    host.innerHTML = '';
+    var steps = state.res.steps;
+    steps.forEach(function (st, i) {
+      var card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.i = i;
+      var ev = st.items[0] && st.items[0].event;
+      if (!ev || ev.kind === 'rest') {
+        card.classList.add('rest');
+        card.innerHTML = '<div class="nt">0</div><div class="fg"></div><div class="nm">&nbsp;</div>';
+      } else {
+        card.innerHTML =
+          '<div class="nt">' + ev.notes.map(jpHTML).join('') + '</div>' +
+          '<div class="fg">' + ev.notes.map(function (n) { return '<span class="fb ' + (st.items[0].hand || 'R') + '">' + n.finger + '</span>'; }).join('') + '</div>' +
+          '<div class="nm">' + ev.notes.map(function (n) { return n.name; }).join('+') + '</div>';
+      }
+      if (i % 4 === 3) card.classList.add('barend');
+      host.appendChild(card);
+    });
+  }
+
+  // ---------- 键盘条 ----------
+  function rangeOf(steps) {
+    var lo = Infinity, hi = -Infinity;
+    steps.forEach(function (st) { st.items.forEach(function (it) { it.event.notes.forEach(function (n) {
+      var wi = JF.whiteIndexOf(n.midi); var top = JF.isWhite(n.midi) ? wi : wi + 1;
+      if (wi < lo) lo = wi; if (top > hi) hi = top;
+    }); }); });
+    if (!isFinite(lo)) { lo = 22; hi = 36; }
+    lo -= 1; hi += 1;
+    lo = Math.max(0, lo); hi = Math.min(JF.WHITE_MIDIS.length - 1, hi);
+    while (hi - lo < 14) { if (lo > 0) lo--; if (hi < JF.WHITE_MIDIS.length - 1) hi++; }
+    return { lo: lo, hi: hi };
+  }
+
+  function renderKeyboard(stepIdx) {
+    var svg = $('keyboard');
+    if ($('kbwrap').classList.contains('off')) return;
+    var steps = state.res.steps;
+    var rg = rangeOf(steps);
+    var lo = rg.lo, hi = rg.hi, num = hi - lo + 1;
+    var U = 100, WH = 210, BH = 130, BW = 62;
+    var active = {};
+    var st = steps[stepIdx];
+    if (st) st.items.forEach(function (it) { it.event.notes.forEach(function (n) { active[n.midi] = { f: n.finger, h: it.hand }; }); });
+    var p = [], k, wi, midi, nm;
+    for (k = 0; k < num; k++) {
+      wi = lo + k; midi = JF.WHITE_MIDIS[wi]; nm = JF.midiToName(midi);
+      var on = active[midi];
+      p.push('<rect class="wkey' + (on ? ' on ' + on.h : '') + '" x="' + (k * U) + '" y="0" width="' + U + '" height="' + WH + '" rx="5"/>');
+      if (nm.charAt(0) === 'C' && nm.length <= 2) p.push('<text class="ckey" x="' + (k * U + U / 2) + '" y="' + (WH - 8) + '" text-anchor="middle">' + nm + '</text>');
+    }
+    for (var m = JF.WHITE_MIDIS[lo]; m <= JF.WHITE_MIDIS[hi]; m++) {
+      if (JF.isWhite(m)) continue;
+      var lower = JF.whiteIndexOf(m);
+      if (lower < lo || lower >= hi) continue;
+      var onb = active[m];
+      p.push('<rect class="bkey' + (onb ? ' on ' + onb.h : '') + '" x="' + ((lower - lo + 1) * U - BW / 2) + '" y="0" width="' + BW + '" height="' + BH + '" rx="4"/>');
+    }
+    Object.keys(active).forEach(function (key) {
+      var mm = +key, a = active[key], cx, cy;
+      if (JF.isWhite(mm)) { cx = (JF.whiteIndexOf(mm) - lo) * U + U / 2; cy = 160; }
+      else { cx = (JF.whiteIndexOf(mm) - lo + 1) * U; cy = 96; }
+      p.push('<circle cx="' + cx + '" cy="' + cy + '" r="26" fill="' + (a.h === 'R' ? '#2563eb' : '#ea580c') + '" stroke="#fff" stroke-width="3"/>');
+      p.push('<text class="flabel" x="' + cx + '" y="' + (cy + 1) + '" text-anchor="middle" dominant-baseline="central">' + a.f + '</text>');
+    });
+    svg.setAttribute('viewBox', '0 0 ' + (num * U) + ' ' + WH);
+    svg.innerHTML = p.join('');
+  }
+
+  // ---------- 步骤 ----------
+  function setStep(i, instant) {
+    var steps = state.res.steps;
+    var n = steps.length;
+    if (!n) return;
+    i = Math.max(0, Math.min(n - 1, i));
+    state.step = i;
+    var cards = document.querySelectorAll('#score .card');
+    for (var k = 0; k < cards.length; k++) cards[k].classList.toggle('cur', k === i);
+    $('pos').textContent = (i + 1) + ' / ' + n;
+    renderKeyboard(i);
+    var cur = cards[i];
+    if (cur) cur.scrollIntoView({ block: 'center', inline: 'center', behavior: instant ? 'auto' : 'smooth' });
+  }
+  function next() { setStep(state.step + 1); }
+  function prev() { setStep(state.step - 1); }
+
+  // ---------- 事件 ----------
+  $('song').addEventListener('change', function () { loadSong(+this.value); });
+  $('prev').addEventListener('click', prev);
+  $('next').addEventListener('click', next);
+
+  $('score').addEventListener('click', function (e) {
+    if (swallowClick) { swallowClick = false; return; }
+    var card = e.target.closest ? e.target.closest('.card') : null;
+    if (card) { setStep(+card.dataset.i); return; }
+    if (e.clientX > window.innerWidth / 2) next(); else prev();
+  });
+
+  // 滑动翻拍
+  var swallowClick = false, tx = 0, ty = 0, tt = 0;
+  $('main').addEventListener('touchstart', function (e) {
+    var t = e.touches[0]; tx = t.clientX; ty = t.clientY; tt = Date.now();
+  }, { passive: true });
+  $('main').addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0]; var dx = t.clientX - tx, dy = t.clientY - ty;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4 && Date.now() - tt < 600) {
+      swallowClick = true;
+      setTimeout(function () { swallowClick = false; }, 350);
+      if (dx < 0) next(); else prev();
+    }
+  }, { passive: true });
+
+  $('fingerBtn').addEventListener('click', function () {
+    var off = document.body.classList.toggle('nofinger');
+    this.classList.toggle('on', !off); save();
+  });
+  $('nameBtn').addEventListener('click', function () {
+    var off = document.body.classList.toggle('noname');
+    this.classList.toggle('on', !off); save();
+  });
+  $('kbBtn').addEventListener('click', function () {
+    var off = $('kbwrap').classList.toggle('off');
+    this.classList.toggle('on', !off);
+    renderKeyboard(state.step); save();
+  });
+  function bumpFont(d) {
+    var cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 34;
+    var v = Math.max(20, Math.min(60, cur + d));
+    document.documentElement.style.setProperty('--fs', v + 'px');
+    setStep(state.step, true); save();
+  }
+  $('fontDown').addEventListener('click', function () { bumpFont(-3); });
+  $('fontUp').addEventListener('click', function () { bumpFont(3); });
+
+  // 常亮
+  function requestWake() {
+    if (!('wakeLock' in navigator)) { $('wakeBtn').textContent = '常亮：不支持'; return; }
+    navigator.wakeLock.request('screen').then(function (wl) {
+      state.wake = wl;
+      wl.addEventListener('release', function () { state.wake = null; });
+    }).catch(function () {});
+  }
+  $('wakeBtn').addEventListener('click', function () {
+    state.wakeWanted = !state.wakeWanted;
+    if (state.wakeWanted) { requestWake(); this.textContent = '常亮：开'; this.classList.add('on'); }
+    else {
+      this.textContent = '常亮：关'; this.classList.remove('on');
+      if (state.wake) { try { state.wake.release(); } catch (e) {} state.wake = null; }
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state.wakeWanted && !state.wake) requestWake();
+  });
+
+  // 全屏
+  if (document.documentElement.requestFullscreen) {
+    $('fsBtn').classList.remove('hide');
+    $('fsBtn').addEventListener('click', function () {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
+      else document.exitFullscreen().catch(function () {});
+    });
+  }
+
+  // 键盘（外接）
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === ' ') { next(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
+  });
+
+  // ---------- 启动 ----------
+  $('song').value = String(state.songIdx);
+  loadSong(state.songIdx);
+})();
+</script>
+</body>
+</html>
