@@ -12,7 +12,7 @@ C:\nodejs\node.exe <WORKSPACE>\agentworkplace1\jianpu-fingering\server.js
 
 常驻（按本机其它服务的模式）：`start.vbs`（wscript 隐藏启动）已挂进 `<WORKSPACE>\agentworkplace1\ops\startup_services.vbs` 的 `StartChecked "S18"`（开机自启）；
 service-dashboard（8877）`services.json` 里也有本服务条目（id `3c5fdf05a3`，`/api/services/3c5fdf05a3/restart|start|stop` 可远程起停）；
-公网入口 **https://ace.myfafeng.cn**（发疯 4180 网关 → 18800，readonly；`/score` 为 iPad 读谱页）。
+公网入口 **https://ace.example.com**（发疯 4180 网关 → 18800，readonly；`/score` 为 iPad 读谱页）。
 
 | 地址 | 用途 |
 |---|---|
